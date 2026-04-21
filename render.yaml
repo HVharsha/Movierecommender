@@ -1,0 +1,34 @@
+services:
+  # Python Backend (FastAPI)
+  - type: web
+    name: movie-recommender-api
+    runtime: python
+    rootDir: backend
+    buildCommand: |
+      pip install -r requirements.txt && 
+      python -c "import nltk; nltk.download('punkt'); nltk.download('stopwords'); nltk.download('wordnet'); nltk.download('punkt_tab')"
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: TMDB_API_KEY
+        sync: false
+      - key: PYTHON_VERSION
+        value: "3.11"
+    healthCheckPath: /health
+    autoDeploy: true
+
+  # Next.js Frontend
+  - type: web
+    name: movie-recommender-web
+    runtime: node
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: NEXT_PUBLIC_API_URL
+        fromService:
+          name: movie-recommender-api
+          type: web
+          property: hostport
+    autoDeploy: true
